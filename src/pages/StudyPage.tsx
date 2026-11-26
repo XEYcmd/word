@@ -212,12 +212,16 @@ export default function StudyPage() {
   // 方向：英→中（看单词选释义）/ 中→英（看释义选单词）
   const direction = session.direction
 
-  // 本批参与测试的词：按设置里的「每组测试题量」截取，三关共用同一测试池
-  const testCount = session.testCount || Math.min(words.length, Math.max(1, s.quizSize))
-  const testWords = useMemo(
-    () => shuffleForToday(words, 7).slice(0, testCount),
-    [words, testCount],
-  )
+  // 本批参与测试的词：新会话已锁定「全部新词 + 部分旧词」；
+  // 旧会话没有 testIds 时退回原来的随机截取，保证刷新后还能继续。
+  const testWords = useMemo(() => {
+    if (session.testIds?.length) {
+      const byId = new Map(words.map((w) => [w.id, w]))
+      return session.testIds.map((id) => byId.get(id)).filter((w): w is Word => !!w)
+    }
+    const fallbackCount = session.testCount || Math.min(words.length, Math.max(1, s.quizSize))
+    return shuffleForToday(words, 7).slice(0, fallbackCount)
+  }, [words, session.testIds, session.testCount, s.quizSize])
 
   const choiceQuestions = useMemo(() => {
     if (testWords.length === 0) return []
@@ -454,8 +458,7 @@ export default function StudyPage() {
             style={{ justifyContent: 'space-between', marginTop: 24, flexWrap: 'wrap', gap: 10 }}
           >
             <span className="dim" style={{ fontSize: 13 }}>
-              新词 {s.dailyNew} 个 · 复习上限 {s.dailyReview} 个 · 测试最多{' '}
-              {Math.min(available, s.quizSize)} 题
+              新词 {s.dailyNew} 个 · 复习上限 {s.dailyReview} 个 · 测试含全部新词 + 部分旧词
             </span>
             <button
               className="btn btn-primary btn-lg"

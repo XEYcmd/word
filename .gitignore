@@ -11,6 +11,9 @@ Thumbs.db
 data/shots/
 data/raw/ecdict.csv
 
+# 音频源文件（提交 audio/words-us.zip 即可）
+audio/mp3/
+
 # TypeScript 增量构建信息
 tsconfig.tsbuildinfo
 

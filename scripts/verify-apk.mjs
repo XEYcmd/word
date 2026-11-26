@@ -29,12 +29,17 @@ const listRaw = execSync(
 const entries = listRaw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
 console.log(`条目总数: ${entries.length}`)
 
+const audioFiles = entries.filter((e) => /^assets\/public\/audio\/\d{4}\.mp3$/.test(e))
+const AUDIO_COUNT = 3855
+
 const checks = [
   ['网页入口', entries.includes('assets/public/index.html')],
   ['词库脚本', entries.some((e) => /assets\/public\/assets\/words-.*\.js$/.test(e))],
   ['主脚本', entries.some((e) => /assets\/public\/assets\/index-.*\.js$/.test(e))],
   ['样式', entries.some((e) => /assets\/public\/assets\/index-.*\.css$/.test(e))],
   ['PWA manifest', entries.includes('assets/public/manifest.webmanifest')],
+  ['内置音频索引', entries.includes('assets/public/audio/index.json')],
+  [`内置发音 ${audioFiles.length}/${AUDIO_COUNT}`, audioFiles.length === AUDIO_COUNT],
   // 注意：Android 资源编译后目录会带 -v4 后缀
   ['启动图标', entries.some((e) => /res\/mipmap-xxxhdpi.*\/ic_launcher\.png$/.test(e))],
   ['圆形图标', entries.some((e) => /res\/mipmap-.*\/ic_launcher_round\.png$/.test(e))],

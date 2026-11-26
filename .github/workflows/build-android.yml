@@ -32,11 +32,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build web assets (app mode)
-        run: npm run build:webapp
-
-      - name: Sync Capacitor
-        run: npx cap sync android
+      - name: Build web assets + sync Android (with bundled audio)
+        run: npm run build:app
 
       - name: Generate Android assets
         run: python3 scripts/make_android_assets.py || echo "图标生成跳过（可选）"

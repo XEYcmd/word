@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 🌐 在线版 | <https://word.3600ci.ccwu.cc/> | GitHub Pages 自动部署，手机/电脑浏览器直接用（`xeycmd.github.io/word/` 会跳转到这里） |
 | 📱 PWA 安装版 | 同上，浏览器菜单「安装应用 / 添加到主屏幕」 | 装成独立 App，断网可用 |
-| 🤖 **安卓 App** | [`背单词-v1.0.1.apk`](./背单词-v1.0.1.apk)（4.1 MB） | 原生安装包，离线可用，无需浏览器 |
+| 🤖 **安卓 App** | [`背单词-v1.0.2.apk`](./背单词-v1.0.2.apk)（27.9 MB） | 原生安装包，离线可用，内置全部单词发音，无需浏览器 |
 | 💾 离线单文件 | [`背单词.html`](./背单词.html)（约 800 KB） | 双击即用，无需服务器、无需联网 |
 | 🖥 桌面安装包 | Actions → Build Desktop App | Windows `.msi/.exe`、macOS `.dmg`、Linux `.deb/.AppImage` |
 
@@ -28,22 +28,28 @@
 
 ### 安卓 App
 
-直接下载 [`背单词-v1.0.1.apk`](./背单词-v1.0.1.apk) 安装即可（Android 7.0+，版本 `v1.0.1`）。
+直接下载 [`背单词-v1.0.2.apk`](./背单词-v1.0.2.apk) 安装即可（Android 7.0+，版本 `v1.0.2`）。
 
-> `v1.0.1` 修复：今日学习量按词去重（50 个词不会再显示成 150/200）；卡片只保留「认识 / 不认识」；选择题和拼写各多一次防误触机会；网页构建改为相对路径，自定义域名根目录也能正常访问。旧版 `v1.0.0` 仍保留在 [`背单词-v1.0.0.apk`](./背单词-v1.0.0.apk)。
+> `v1.0.2` 更新：**3855 个单词的美式发音全部打包进 App**，不依赖系统语音合成，离线也能点读；修复「导出进度」在 App 内无法使用的问题（改用系统分享 / 保存面板）；测试题固定包含当天**全部新词**，再用旧词补足。此前 `v1.0.1` 的今日学习量去重、防误触、相对路径修复也包含在内。旧版仍保留在 [`背单词-v1.0.1.apk`](./背单词-v1.0.1.apk) 和 [`背单词-v1.0.0.apk`](./背单词-v1.0.0.apk)。
 
-App 由 Capacitor 封装，网页资源全部内置，**完全离线**；带有原生启动屏、自适应图标、透明状态栏。
-进度同样存在本地，卸载前注意在「设置 → 导出进度」备份。
+App 由 Capacitor 封装，网页资源、词库和发音音频全部内置，**完全离线**；带有原生启动屏、自适应图标、透明状态栏。
+> App 首次打开不需要下载音频；`v1.0.2` 体积增大是因为内置了 3855 个 MP3（约 23 MB），APK 约 28 MB。
+
+进度同样存在本地，卸载前注意在「设置 → 导出进度」备份。App 内导出会打开系统的“分享 / 保存到文件”面板；网页版会直接下载 JSON 备份文件。
 
 自己打包：
 
 ```bash
-npm run build:webapp      # 构建 App 用的网页资源 -> dist-app/
-npx cap sync android      # 同步到 Android 工程
-cd android && ./gradlew assembleDebug
+npm install
+npm run build:app         # 构建 App 资源 + 解压内置音频 + 同步 Android
+npm run android           # 上面全部 + gradlew assembleDebug
 # 产物：android/app/build/outputs/apk/debug/app-debug.apk
+
+# 如果修改了词库、需要重新生成全部发音（Windows + 已安装 Zira 语音）：
+npm run audio             # audio/words.json + audio/mp3/*.mp3 + audio/words-us.zip
 ```
 
+> `audio/words-us.zip` 会提交到仓库；CI 构建 APK 时直接解压使用，不需要在 Linux 上运行 Windows 语音合成。
 > 也可在 GitHub Actions 手动触发 **Build Android APK** 自动构建。
 
 ---
@@ -57,7 +63,7 @@ cd android && ./gradlew assembleDebug
  卡片过一遍      四选一检验        看中文写英文        查看正确率
 ```
 
-- **三关共用同一批词**：这一批词背完，立刻用它们出选择题，再立刻拼写，形成「认识 → 认出 → 写出」的闭环。选择题 / 拼写默认每组 20 题，可在设置里调整，从本批词中抽取。
+- **三关共用同一批词**：这一批词背完，立刻用它们出选择题，再立刻拼写，形成「认识 → 认出 → 写出」的闭环。测试题固定包含当天**全部新词**，再按「每组测试题量」用旧词补足；旧词至少 5 个，可在设置里调整题量。
 - **今日学习量按词去重**：同一个词在背单词、选择题、拼写都答对，也只算 1 个词，不会再把 50 个词记成 150/200。
 - **每部分有一次防误触机会**：选择题第一次选错只排除该选项、不记错；拼写第一次拼错只提示重试、不揭晓答案；卡片点「不认识」需要再确认一次。第二次仍错才计入错词本。
 - **进度可断点续做**：关掉页面再回来，会回到上次所在的**具体题目**（不只是关卡）；已答反馈、正确率统计都会保留，跨天自动开新一批。
@@ -74,10 +80,11 @@ cd android && ./gradlew assembleDebug
 | ✍️ 第二关 · 选择题 | 四选一，可在**英→中**（看单词选释义）与**中→英**（看释义选单词）间切换；题干与选项都标注词性，首次选错不计数，排除该选项后可重选一次 |
 | ⌨️ 第三关 · 拼写 | 看中文写英文，首次拼错只提示再试一次，第二次仍错才记录并显示正确答案 |
 | 🔁 间隔复习 | 艾宾浩斯曲线（1/2/4/7/15/30/60 天），到期词自动进入下一批 |
-| 🔊 发音 | 浏览器 Web Speech API，离线可用，支持美式/英式口音与语速调节 |
+| 🔊 发音 | 安卓 App 内置 3855 个美式发音 MP3，完全离线、不依赖系统语音包；网页版使用 Web Speech API（支持美式/英式与语速调节） |
 | 📚 词库 | 3855 词全量检索，按字母 / 教材单元 / 核心拓展 / 错词 / 收藏筛选 |
 | ⭐ 错词本 · 收藏 | 答错自动收录，可单独刷；收藏词随时复习；到期词也能单独复习 |
 | 📊 统计 | 已学/已掌握进度、近 14 天学习量、26 周打卡热力图、连续打卡天数、学习时长 |
+| 💾 进度备份 | 设置页导出 JSON；App 走系统分享 / 保存到文件，网页直接下载；支持再导入恢复 |
 | 🌗 明暗主题 | 亮色 / 暗色 / 跟随系统 |
 
 ### 选项为什么不会「两个都对」
@@ -113,7 +120,7 @@ Chrome / Edge 地址栏右侧点「安装」，或在手机浏览器菜单里选
 ### 桌面安装包
 
 仓库自带 GitHub Actions 工作流 `.github/workflows/build-app.yml`（基于 Tauri 2）：
-在 Actions 页面手动触发 **Build Desktop App**，或在本地装好 Rust 后执行 `npm run build:app`。
+在 Actions 页面手动触发 **Build Desktop App**，或在本地装好 Rust 后执行 `npm run build:desktop`。
 产物在 `src-tauri/target/release/bundle/`（Windows 为 `.msi` / `-setup.exe`）。
 
 > 说明：本机没有安装 Rust 工具链，所以安装包由 CI 构建，不需要你本地准备环境。
@@ -125,7 +132,10 @@ npm install           # 安装依赖（已配置 npmmirror 镜像）
 npm run dev           # 开发服务器 http://127.0.0.1:5178/
 npm run build         # 构建在线版 -> dist/
 npm run build:offline # 构建离线单文件 -> dist-offline/背单词.html
-npm run build:app     # 构建桌面安装包（需要 Rust）
+npm run build:app     # 构建安卓 App 资源（含内置音频）并 cap sync
+npm run android       # 构建 APK -> android/app/build/outputs/apk/debug/
+npm run audio         # 重新生成全部单词发音（Windows + Zira，约 8 分钟）
+npm run build:desktop # 构建桌面安装包（需要 Rust）
 ```
 
 ---
@@ -172,6 +182,10 @@ python data/emit_ts.py       # 转成前端模块 src/data/words.ts
 │   ├── emit_ts.py          # JSON -> TS 模块
 │   ├── words.json          # 构建产物
 │   └── raw/                # 原始词表
+├── audio/
+│   ├── words.json          # 发音词表（下标 = 音频文件名）
+│   ├── words-us.zip        # 3855 个内置发音（提交到仓库）
+│   └── mp3/                # 生成过程中的单个 MP3（已 gitignore）
 ├── public/                 # 图标、manifest、Service Worker
 ├── src/
 │   ├── pages/              # 首页 / 学习流程 / 词库 / 统计 / 设置
@@ -180,7 +194,8 @@ python data/emit_ts.py       # 转成前端模块 src/data/words.ts
 │   │   ├── bank.ts         # 词库索引、字母/单元分组
 │   │   ├── srs.ts          # 艾宾浩斯间隔算法
 │   │   ├── storage.ts      # localStorage 持久化
-│   │   ├── speech.ts       # TTS 发音
+│   │   ├── speech.ts       # App 内置音频 / 浏览器 TTS
+│   │   ├── backup.ts       # 导出进度（App 分享 / 浏览器下载）
 │   │   ├── groups.ts       # 干扰项生成、可复现打乱
 │   │   ├── worth.ts        # 过滤功能词（a/the/of 等不进学习队列）
 │   │   └── store.tsx       # 全局状态
@@ -190,9 +205,16 @@ python data/emit_ts.py       # 转成前端模块 src/data/words.ts
 │   ├── make-offline.mjs    # 离线单文件打包
 │   ├── make_icons.py       # 站点图标生成
 │   ├── make_tauri_icons.py # 桌面图标生成
+│   ├── export-audio-words.mjs # 导出音频词表
+│   ├── make-audio.ps1      # Windows SAPI 生成 MP3
+│   ├── pack-audio.mjs      # 打包 audio/words-us.zip
+│   ├── prepare-app-audio.mjs # 构建 App 时解压音频
 │   ├── e2e.mjs             # 端到端测试（CDP）
 │   ├── resume-check.mjs    # 断点续做检查（CDP）
 │   ├── study-scope-check.mjs # 错词本 / 收藏 / 到期复习检查（CDP）
+│   ├── test-mix-check.mjs  # 新词全部进测试 + 旧词配额检查
+│   ├── export-check.mjs    # 导出进度检查
+│   ├── app-audio-check.mjs # App 内置音频检查
 │   └── pwa-check.mjs       # PWA 离线能力检查
 └── .github/workflows/      # Pages 部署 + 桌面安装包构建
 ```
@@ -232,6 +254,26 @@ CDP=http://127.0.0.1:9222 node scripts/daily-count-check.mjs
 CDP=http://127.0.0.1:9222 node scripts/study-scope-check.mjs
 ```
 
+**测试题量检查**（16 项：当天全部新词进入测试、旧词配额、题量锁定、刷新后不丢）
+
+```bash
+CDP=http://127.0.0.1:9222 node scripts/test-mix-check.mjs
+```
+
+**导出进度检查**（6 项：按钮可用、生成 JSON、文件名规范、包含进度与设置、界面提示）
+
+```bash
+CDP=http://127.0.0.1:9222 node scripts/export-check.mjs
+```
+
+**App 内置音频检查**（6 项：App 构建识别内置音频、隐藏系统语音选项、加载索引、播放对应 MP3）
+
+```bash
+npm run build:app
+npx vite preview --outDir dist-app --port 5179
+CDP=http://127.0.0.1:9222 node scripts/app-audio-check.mjs http://127.0.0.1:5179/
+```
+
 **PWA 检查**（5 项：manifest、SW 注册与激活、断网后仍可打开）
 
 ```bash
@@ -260,7 +302,7 @@ node scripts/check-gloss-overlap.mjs
 node scripts/check-cn2en-semantics.mjs
 ```
 
-当前状态：**在线版 28/28、离线版 28/28、断点续做 13/13、学习范围 11/11、今日学习量 20/20、PWA 5/5、选项数 45/45 全为 4 个、中→英 20/20、全词库选项不足 / 释义重合 0 例、移动端 0px 溢出，全部通过**。
+当前状态：**在线版 28/28、离线版 28/28、断点续做 13/13、学习范围 11/11、今日学习量 20/20、测试题量 16/16、导出 6/6、App 内置音频 6/6、PWA 5/5、选项数 65/65 全为 4 个、中→英 33/33、全词库选项不足 / 释义重合 0 例、移动端 0px 溢出，全部通过**。
 
 ---
 

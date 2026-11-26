@@ -33,6 +33,11 @@ export interface SessionState {
   unit: string
   /** 本批词 id（三关共用） */
   ids: string[]
+  /** 本批中的新词 / 旧词 id（开始学习时锁定） */
+  newIds: string[]
+  reviewIds: string[]
+  /** 本批参与选择题 / 拼写的题目 id（全部新词 + 部分旧词） */
+  testIds: string[]
   /** 本批参与选择题 / 拼写的题量（开始学习时锁定） */
   testCount: number
   /** 当前阶段 */
@@ -70,6 +75,9 @@ export function emptySession(): SessionState {
     letter: 'A',
     unit: '',
     ids: [],
+    newIds: [],
+    reviewIds: [],
+    testIds: [],
     testCount: 0,
     stage: 'study',
     studied: [],
@@ -217,16 +225,39 @@ export function useSession() {
   const startBatch = useCallback(
     (state: AppState, scope: Scope, opts: { letter?: string; unit?: string } = {}) => {
       const batch = buildBatch(state, scope, opts)
-      const testCount = batch.length
-        ? Math.min(batch.length, Math.max(1, state.settings.quizSize))
-        : 0
+      const newIds = batch
+        .filter((w) => {
+          const p = state.progress[w.id]
+          return !p || p.last === 0
+        })
+        .map((w) => w.id)
+      const reviewIds = batch.filter((w) => !newIds.includes(w.id)).map((w) => w.id)
+
+      let testIds: string[]
+      if (scope === 'wrong' || scope === 'star' || scope === 'review') {
+        // 这些范围没有“当天新词”的概念，仍按测试题量截取
+        testIds = batch.slice(0, Math.max(1, state.settings.quizSize)).map((w) => w.id)
+      } else {
+        // 测试必须包含当天全部新词；旧词至少抽 5 个，再把总题量补到设置值
+        const quizSize = Math.max(1, state.settings.quizSize)
+        const oldQuota = Math.max(5, quizSize - newIds.length)
+        const oldPick = seededShuffle(
+          reviewIds,
+          Number(dateKey().replace(/-/g, '')) + 11,
+        ).slice(0, oldQuota)
+        testIds = [...newIds, ...oldPick]
+      }
+
       setSession((s) => ({
         ...emptySession(),
         scope,
         letter: opts.letter ?? s.letter,
         unit: opts.unit ?? s.unit,
         ids: batch.map((w) => w.id),
-        testCount,
+        newIds,
+        reviewIds,
+        testIds,
+        testCount: testIds.length,
         stage: 'study',
       }))
       return batch

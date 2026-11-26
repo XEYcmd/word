@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { useApp } from '../lib/store'
-import { isSpeechSupported, speak } from '../lib/speech'
+import { exportProgress } from '../lib/backup'
+import { hasBundledAudio, isSpeechSupported, speak } from '../lib/speech'
 import { meta } from '../lib/bank'
 
 export default function SettingsPage() {
   const { state, updateSettings, resetAll } = useApp()
   const s = state.settings
   const [confirming, setConfirming] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportMsg, setExportMsg] = useState('')
   const speechOk = isSpeechSupported()
+  const bundledAudio = hasBundledAudio()
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 720 }}>
@@ -49,7 +53,7 @@ export default function SettingsPage() {
         <div className="setting-row">
           <div>
             <div className="setting-label">每组测试题量</div>
-            <div className="setting-desc">选择题 / 拼写从本批词中抽取的题数</div>
+            <div className="setting-desc">包含当天全部新词，再用旧词补足；旧词至少 5 个</div>
           </div>
           <input
             className="number-input"
@@ -84,20 +88,30 @@ export default function SettingsPage() {
           />
         </div>
 
-        <div className="setting-row">
-          <div>
-            <div className="setting-label">发音口音</div>
-            <div className="setting-desc">取决于系统里安装了哪种语音包</div>
+        {bundledAudio ? (
+          <div className="setting-row">
+            <div>
+              <div className="setting-label">发音口音</div>
+              <div className="setting-desc">App 内置美式发音，不依赖系统语音包</div>
+            </div>
+            <span className="chip active">内置音频</span>
           </div>
-          <select
-            className="select"
-            value={s.accent}
-            onChange={(e) => updateSettings({ accent: e.target.value as 'us' | 'uk' })}
-          >
-            <option value="us">美式 en-US</option>
-            <option value="uk">英式 en-GB</option>
-          </select>
-        </div>
+        ) : (
+          <div className="setting-row">
+            <div>
+              <div className="setting-label">发音口音</div>
+              <div className="setting-desc">取决于系统里安装了哪种语音包</div>
+            </div>
+            <select
+              className="select"
+              value={s.accent}
+              onChange={(e) => updateSettings({ accent: e.target.value as 'us' | 'uk' })}
+            >
+              <option value="us">美式 en-US</option>
+              <option value="uk">英式 en-GB</option>
+            </select>
+          </div>
+        )}
 
         <div className="setting-row">
           <div>
@@ -116,7 +130,7 @@ export default function SettingsPage() {
             />
             <button
               className="btn btn-sm btn-ghost"
-              onClick={() => speak('vocabulary', { accent: s.accent, rate: s.rate })}
+              onClick={() => speak('hello', { accent: s.accent, rate: s.rate })}
             >
               🔊 试听
             </button>
@@ -165,16 +179,27 @@ export default function SettingsPage() {
         <div className="row wrap" style={{ gap: 8 }}>
           <button
             className="btn btn-ghost"
-            onClick={() => {
-              const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
-              const a = document.createElement('a')
-              a.href = URL.createObjectURL(blob)
-              a.download = `word-progress-${new Date().toISOString().slice(0, 10)}.json`
-              a.click()
-              URL.revokeObjectURL(a.href)
+            disabled={exporting}
+            onClick={async () => {
+              setExporting(true)
+              setExportMsg('')
+              try {
+                const how = await exportProgress(state)
+                setExportMsg(
+                  how === 'shared'
+                    ? '已打开分享 / 保存面板'
+                    : how === 'cancelled'
+                      ? '已取消导出'
+                      : '已开始下载备份文件',
+                )
+              } catch (err) {
+                setExportMsg('导出失败：' + (err instanceof Error ? err.message : '未知错误'))
+              } finally {
+                setExporting(false)
+              }
             }}
           >
-            ⬇️ 导出进度
+            {exporting ? '正在导出…' : '⬇️ 导出进度'}
           </button>
 
           <label className="btn btn-ghost" style={{ cursor: 'pointer' }}>
@@ -222,6 +247,19 @@ export default function SettingsPage() {
             </button>
           )}
         </div>
+
+        {exportMsg && (
+          <p
+            className="muted"
+            style={{
+              fontSize: 13,
+              margin: '12px 0 0',
+              color: exportMsg.startsWith('导出失败') ? 'var(--red)' : 'var(--green)',
+            }}
+          >
+            {exportMsg}
+          </p>
+        )}
       </div>
 
       <div className="card" style={{ padding: 20 }}>
